@@ -251,6 +251,15 @@ export function extractLynkDetails(payload: unknown): LynkTransactionDetails {
   };
 }
 
+export function computeLynkSignature(
+  amount: string,
+  refId: string,
+  messageId: string,
+  secretKey: string
+): string {
+  return crypto.createHash('sha256').update(`${amount}${refId}${messageId}${secretKey}`).digest('hex');
+}
+
 export function verifyLynkSignature(
   signatureHeader: string | null | undefined,
   details: { refId: string; grandTotal: string; messageId: string },
@@ -266,8 +275,7 @@ export function verifyLynkSignature(
     return false;
   }
 
-  const signatureString = `${grandTotal}${refId}${messageId}${secretKey}`;
-  const expectedSignature = crypto.createHash('sha256').update(signatureString).digest('hex');
+  const expectedSignature = computeLynkSignature(grandTotal, refId, messageId, secretKey);
 
   if (expectedSignature.length !== signatureHeader.length) {
     return false;
