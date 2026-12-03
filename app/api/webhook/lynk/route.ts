@@ -67,13 +67,6 @@ export async function POST(request: NextRequest) {
       );
 
       if (!isValid) {
-        if (webhookLogId) {
-          await supabaseAdmin
-            .from('webhook_logs')
-            .update({ status: 'failed' })
-            .eq('id', webhookLogId);
-        }
-
         // ponytail: debug sementara, hapus setelah penyebab 401 ketemu.
         const amounts: Record<string, string> = {
           grandTotal: details.totals.grandTotal,
@@ -104,6 +97,13 @@ export async function POST(request: NextRequest) {
           ),
         };
         console.error('Lynk signature mismatch', JSON.stringify(debug));
+
+        if (webhookLogId) {
+          await supabaseAdmin
+            .from('webhook_logs')
+            .update({ status: 'failed', payload: { ...payload, _debug: debug } })
+            .eq('id', webhookLogId);
+        }
 
         return NextResponse.json(
           {
