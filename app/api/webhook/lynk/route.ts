@@ -7,11 +7,7 @@ import {
   findEbook,
   recordNonWatermarkPurchase,
 } from '@/lib/grants';
-import {
-  computeLynkSignature,
-  extractLynkDetails,
-  verifyLynkSignature,
-} from '@/lib/lynk';
+import { extractLynkDetails, verifyLynkSignature } from '@/lib/lynk';
 import { supabaseAdmin } from '@/lib/supabase';
 
 export async function POST(request: NextRequest) {
@@ -67,41 +63,10 @@ export async function POST(request: NextRequest) {
       );
 
       if (!isValid) {
-        // ponytail: debug sementara, hapus setelah penyebab 401 ketemu.
-        const amounts: Record<string, string> = {
-          grandTotal: details.totals.grandTotal,
-          totalPrice: details.totals.totalPrice,
-          customerPay: String(
-            ((payload.data as Record<string, unknown> | undefined)?.message_data as
-              | { totals?: { customerPay?: unknown } }
-              | undefined)?.totals?.customerPay ?? ''
-          ),
-        };
-        const prefix = (value: string) => value.slice(0, 8);
-        const debug = {
-          headerPrefix: prefix(signatureHeader.toLowerCase()),
-          headerLength: signatureHeader.length,
-          keyLength: merchantKey.length,
-          messageId: details.messageId,
-          refId: details.refId,
-          candidates: Object.fromEntries(
-            Object.entries(amounts).map(([name, amount]) => [
-              name,
-              {
-                amount,
-                prefix: prefix(
-                  computeLynkSignature(amount, details.refId, details.messageId, merchantKey)
-                ),
-              },
-            ])
-          ),
-        };
-        console.error('Lynk signature mismatch', JSON.stringify(debug));
-
         if (webhookLogId) {
           await supabaseAdmin
             .from('webhook_logs')
-            .update({ status: 'failed', payload: { ...payload, _debug: debug } })
+            .update({ status: 'failed' })
             .eq('id', webhookLogId);
         }
 
@@ -109,7 +74,6 @@ export async function POST(request: NextRequest) {
           {
             ok: false,
             message: 'Verifikasi tanda tangan transaksi Lynk gagal.',
-            debug,
           },
           { status: 401 }
         );

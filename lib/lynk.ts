@@ -251,7 +251,7 @@ export function extractLynkDetails(payload: unknown): LynkTransactionDetails {
   };
 }
 
-export function computeLynkSignature(
+function computeLynkSignature(
   amount: string,
   refId: string,
   messageId: string,
