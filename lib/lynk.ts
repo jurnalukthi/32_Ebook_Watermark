@@ -275,14 +275,16 @@ export function verifyLynkSignature(
     return false;
   }
 
-  const expectedSignature = computeLynkSignature(grandTotal, refId, messageId, secretKey);
+  const received = Buffer.from(signatureHeader.toLowerCase(), 'utf8');
 
-  if (expectedSignature.length !== signatureHeader.length) {
-    return false;
-  }
+  // Lynk kadang menandatangani nominal bulat sebagai float ("145000.0").
+  const amountVariants = [grandTotal, `${grandTotal}.0`];
 
-  return crypto.timingSafeEqual(
-    Buffer.from(expectedSignature, 'utf8'),
-    Buffer.from(signatureHeader.toLowerCase(), 'utf8')
-  );
+  return amountVariants.some((amount) => {
+    const expected = Buffer.from(
+      computeLynkSignature(amount, refId, messageId, secretKey),
+      'utf8'
+    );
+    return expected.length === received.length && crypto.timingSafeEqual(expected, received);
+  });
 }
